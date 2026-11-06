@@ -1,13 +1,16 @@
 rule null_to_nullptr {
-  match:
-    node: NullLiteral
-  replace:
-    nullptr
+  match: { node: NullLiteral }
+  replace: nullptr
+}
+
+rule my_class_migration {
+  match: { node: Type, resolved_as: "OldClass" }
+  replace: "NewClass"
 }
 
 rule bfs_expansion {
   match:
-    node: BFS
+    node: { node: BFS }
   generate:
   <<<
     {

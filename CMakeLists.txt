@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.15)
 project(astrules CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 if(MSVC)
@@ -20,5 +20,6 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(peglib)
 
-add_executable(astrules src/main.cpp)
+add_executable(astrules src/main.cpp "include/string_less.h")
+target_include_directories(astrules  PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(astrules PRIVATE peglib)
