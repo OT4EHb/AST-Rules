@@ -3,29 +3,26 @@ rule null_to_nullptr {
   replace: nullptr
 }
 
-rule my_class_migration {
-  match: { node: Type, resolved_as: "OldClass" }
-  replace: "NewClass"
-}
-
 rule bfs_expansion {
-  match:
-    node: { node: BFS }
+  match: { node: BFS }
   generate:
   <<<
+    //start BFS
     {
       std::queue<Node*> q;
-      q.push(&${from});
-      ${from}.visited = true;
+      q.push(&${1});
+      ${1}.visited = true;
       while (!q.empty()) {
         Node* parent = q.front(); q.pop();
-        for (Node* neighbor : parent->neighbors) {
-          if (!neighbor->visited) {
-            neighbor->visited = true;
-            q.push(neighbor);
+        for (Node* ${0} : parent->neighbors) {
+          if (!${0}->visited) {
+            ${2}
+            ${0}->visited = true;
+            q.push(${0});
           }
         }
       }
     }
+    //end BFS
   >>>
 }

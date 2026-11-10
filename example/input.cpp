@@ -4,7 +4,9 @@ int main() {
         p = NULL;
     }
 
-    BFS(graph, from: start);
+    BFS(node in graph) {
+        node = 0;
+    };
 
     return 0;
 }

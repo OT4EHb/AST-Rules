@@ -1,9 +1,9 @@
 #pragma once
-#include <peglib.h>
 #include <string>
 #include <vector>
 #include <algorithm>
 #include <stdexcept>
+#include "parser.hpp"
 
 struct Rule {
     std::string name;
@@ -17,14 +17,14 @@ struct Rule {
 
 const char *RULES_GRAMMAR = R"(
   Rules       <- _ Rule* _
-  Rule        <- "rule" _ Ident _ "{" _ RuleBody _ "}"
+  Rule        <- "rule" _ Ident _ "{" _ RuleBody _ "}" _
   RuleBody    <- (Phase / Priority / Match / Replace / Generate)*
   Phase       <- "phase" _ ":" _ Ident _ ";"? _
   Priority    <- "priority" _ ":" _ Number _ ";"? _
   Match       <- "match" _ ":" _ "{" _ MatchBody _ "}" _
   MatchBody   <- (NodeMatch / ResolvedMatch)*
-  NodeMatch   <- "node" _ ":" _ Ident _ ";"? _
-  ResolvedMatch <- "resolved_as" _ ":" _ Ident _ ";"? _
+  NodeMatch   <- "node" _ ":" _ < Ident > _ ";"? _
+  ResolvedMatch <- "resolved_as" _ ":" _ < Ident >_ ";"? _
   Replace     <- "replace" _ ":" _ ReplaceBody _
   ReplaceBody <- < [^\n]+ > _
   Generate    <- "generate" _ ":" _ GenerateBody _
@@ -35,11 +35,10 @@ const char *RULES_GRAMMAR = R"(
 )";
 
 std::vector<Rule> parse_rules(const std::string &text) {
-    peg::parser parser(RULES_GRAMMAR);
-    parser.enable_ast();
+    Parser parser(RULES_GRAMMAR);
 
     std::shared_ptr<peg::Ast> ast;
-    if (!parser.parse(text.c_str(), ast)) {
+    if (!parser->parse(text.c_str(), ast)) {
         throw std::runtime_error("Failed to parse rules.meta");
     }
 
@@ -47,20 +46,34 @@ std::vector<Rule> parse_rules(const std::string &text) {
     for (auto &node : ast->nodes) {
         if (node->name != "Rule") continue;
         Rule r;
-        for (auto &child : node->nodes) {
-            if (child->name == "Ident" && r.name.empty()) r.name = child->token;
-            if (child->name == "Phase")    r.phase = child->token;
-            if (child->name == "Priority") std::from_chars(
-                child->token.data(), child->token.data() + child->token.size(), r.priority
-            );
-            if (child->name == "MatchBody") {
-                for (auto &m : child->nodes) {
-                    if (m->name == "NodeMatch") { r.match_kind = "node"; r.match_value = m->token; }
-                    if (m->name == "ResolvedMatch") { r.match_kind = "resolved"; r.match_value = m->token; }
+        for (auto &body : node->nodes) {
+            if (body->name == "Ident") r.name = body->token;
+            else if (body->name == "RuleBody") {
+                for (auto &child : body->nodes) {
+                    if (child->name == "Phase")    r.phase = child->token;
+                    else if (child->name == "Priority") std::from_chars(
+                        child->token.data(), child->token.data() + child->token.size(), r.priority
+                    );
+                    else if (child->name == "Match") {
+                        for (auto &m : child->nodes[3]->nodes) {
+                            if (m->name == "NodeMatch") { 
+                                r.match_kind = "node"; 
+                                r.match_value = m->token; 
+                            }
+                            if (m->name == "ResolvedMatch") {
+                                r.match_kind = "resolved";
+                                r.match_value = m->token; 
+                            }
+                        }
+                    }
+                    else if (child->name == "Replace") {
+                        r.action = "replace"; r.action_text = child->nodes[2]->token; 
+                    }
+                    else if (child->name == "Generate") { 
+                        r.action = "generate"; r.action_text = child->nodes[2]->token;
+                    }
                 }
             }
-            if (child->name == "ReplaceBody") { r.action = "replace"; r.action_text = child->token; }
-            if (child->name == "GenerateBody") { r.action = "generate"; r.action_text = child->token; }
         }
         rules.push_back(r);
     }

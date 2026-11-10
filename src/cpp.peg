@@ -1,10 +1,6 @@
-# ============================================================
-# Минимальная грамматика C++-подмножества
-# ============================================================
-
 @contract
   entry: Program
-  extension_point: DslTerm
+  extension: DslTerm
 @end
 
 @semantics
@@ -16,12 +12,10 @@
 
 @grammar
 
-# --- Программа ---
 Program     <- _ TopLevel* _
 TopLevel    <- NamespaceDecl / ClassDecl / StructDecl / UnionDecl / EnumDecl
              / TypedefDecl / UsingDecl / ForwardDecl / FunctionDecl / VarDecl
 
-# --- Объявления типов ---
 ClassDecl   <- "class" _ Ident _ ("{" _ Member* _ "}" _ ";"?)
 StructDecl  <- "struct" _ Ident _ ("{" _ Member* _ "}" _ ";"?)
 UnionDecl   <- "union" _ Ident _ ("{" _ Member* _ "}" _ ";"?)
@@ -35,27 +29,22 @@ UsingDecl   <- "using" _ Ident _ "=" _ Type _ ";" _
 
 NamespaceDecl <- "namespace" _ Ident _ "{" _ TopLevel* _ "}" _
 
-# --- Члены класса ---
 Member      <- AccessSpec / FunctionDecl / VarDecl / ClassDecl / StructDecl / EnumDecl
              / TypedefDecl / UsingDecl / ForwardDecl
 AccessSpec  <- "public" _ ":" _ / "private" _ ":" _ / "protected" _ ":" _
 
-# --- Функции ---
 FunctionDecl <- Type _ Ident _ "(" _ Params? _ ")" _ (";" _ / Block)
 Params      <- Param ("," _ Param)*
 Param       <- Type _ Ident
 
-# --- Переменные ---
 VarDecl     <- Type _ Ident _ ("=" _ Expr)? _ ";" _
 
-# --- Блоки и операторы ---
 Block       <- "{" _ Statement* _ "}" _
 Statement   <- VarDecl / IfStmt / ReturnStmt / ExprStmt / Block
 IfStmt      <- "if" _ "(" _ Expr _ ")" _ Statement (_ "else" _ Statement)?
 ReturnStmt  <- "return" _ Expr? _ ";" _
 ExprStmt    <- Expr _ ";" _
 
-# --- Выражения ---
 Expr        <- AssignExpr
 AssignExpr  <- Comparison (_ "=" _ AssignExpr)?
 Comparison  <- Primary (_ "==" _ Primary)?
@@ -66,19 +55,13 @@ Call        <- Ident _ "(" _ Args? _ ")"
 Args        <- Expr ("," _ Expr)*
 NewExpr     <- "new" _ Type _ "(" _ Args? _ ")"
 
-# --- Типы ---
 Type        <- BaseType _ "*"* _ ("&")?
 BaseType    <- PrimitiveType / QualifiedName
 PrimitiveType <- "int" / "void" / "bool" / "auto" / "char" / "double" / "float"
 QualifiedName <- Ident (_ "::" _ Ident)*
 
-# --- Литералы и идентификаторы ---
 NullLiteral <- < "NULL" >
 NumLiteral  <- < [0-9]+ >
 Ident       <- < [a-zA-Z_][a-zA-Z0-9_]* >
 
-# --- Точка расширения DSL ---
-DslTerm     <- ""
-
-# --- Пробелы ---
-_           <- [ \t\r\n]*
+~_           <- [ \t\r\n]*

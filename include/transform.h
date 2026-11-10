@@ -7,9 +7,8 @@
 #include "rules.h"
 
 struct Replacement {
-    size_t offset;
-    size_t length;
-    std::string text;
+    std::shared_ptr<peg::Ast> node;
+    std::string replaced;
 };
 
 size_t line_col_to_offset(const std::string &text, size_t line, size_t col) {
@@ -35,24 +34,37 @@ void collect_replacements(const std::shared_ptr<peg::Ast> &node,
                           const std::string &source,
                           const std::unordered_map<const peg::Ast *, bool> &resolved,
                           std::vector<Replacement> &out) {
-    for (const auto &rule : rules) {
-        bool matches = false;
-        if (rule.match_kind == "node") {
-            matches = (node->name == rule.match_value);
+    for (auto it = node->nodes.begin(); it != node->nodes.end();++it) {
+        auto &child = *it;
+        for (const auto &rule : rules) {
+            bool matches = false;
+            if (rule.match_kind == "node") {
+                matches = (child->name == rule.match_value);
+            }
+            else if (rule.match_kind == "resolved") {
+                auto it = resolved.find(child.get());
+                bool is_res = (it != resolved.end() && it->second);
+                matches = is_res && find_ident_public(child) == rule.match_value;
+            }
+            if (matches) {
+                size_t offset = line_col_to_offset(source, child->line, child->column);
+                size_t length = child->token.size();
+                if (!child->is_token) {
+                    auto next = it + 1;
+                    if (next == node->nodes.end()) {
+                        length = source.size() - offset;
+                    }
+                    else {
+                        auto &next_node = *next;
+                        length = line_col_to_offset(
+                            source, next_node->line, next_node->column
+                        ) - offset;
+                    }
+                }
+                out.push_back({offset, length, rule.action_text});
+                continue;
+            }
         }
-        else if (rule.match_kind == "resolved") {
-            auto it = resolved.find(node.get());
-            bool is_res = (it != resolved.end() && it->second);
-            matches = is_res && find_ident_public(node) == rule.match_value;
-        }
-        if (matches) {
-            size_t offset = line_col_to_offset(source, node->line, node->column);
-            size_t length = node->token.size();
-            out.push_back({offset, length, rule.action_text});
-            return;
-        }
-    }
-    for (auto &child : node->nodes) {
         collect_replacements(child, rules, source, resolved, out);
     }
 }

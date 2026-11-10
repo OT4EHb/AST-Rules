@@ -33,22 +33,16 @@ int main(int argc, char **argv) {
         std::string source = read_file(argv[4]);   // sample.cpp
 
         // 2. Парсим контракт
-        std::string_view grammar = extract_grammar(lang_grammar);
-        Contract contract = parse_contract(lang_grammar);
+        auto [contract_text,grammar_text] = extract_grammar(lang_grammar);
+        Contract contract = parse_contract(contract_text);
         std::cerr << "Contract: entry=" << contract.entry << "\n";
 
-        // 3. Парсим расширение (если есть @replace)
-        Extension ext = parse_extension(extension);
-
-        // 4. Объединяем грамматики
-        std::string combined = merge_grammars(grammar, contract, ext);
+        std::string combined = merge_grammars(grammar_text, contract, extension);
 
         // 5. Парсим входной код
-        peg::parser parser(combined);
-        parser.enable_ast();
-
+        Parser parser(combined);
         std::shared_ptr<peg::Ast> ast;
-        if (!parser.parse(source.c_str(), ast)) {
+        if (!parser->parse(source, ast)) {
             std::cerr << "Failed to parse input\n";
             return 1;
         }
@@ -64,8 +58,7 @@ int main(int argc, char **argv) {
 
         // 8. Собираем замены
         std::vector<Replacement> repls;
-        collect_replacements(ast, rules, source, resolved, repls);
-        std::cerr << "Found " << repls.size() << " replacement(s)\n";
+        apply_replacements(ast, rules, source, resolved, repls);
 
         // 9. Применяем замены к исходному тексту
         std::string result = apply_replacements(source, repls);
