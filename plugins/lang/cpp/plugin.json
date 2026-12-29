@@ -1,0 +1,13 @@
+{
+  "api_version": 1,
+  "id": "lang.cpp",
+  "kind": "lang",
+  "name": "C++17 subset",
+  "version": "0.1.0",
+  "start": "TranslationUnit",
+  "extensions": [".cpp", ".cc", ".hpp", ".h"],
+  "grammar": "grammar.peg",
+  "semantics": "semantics.json",
+  "preprocess": "{cxx} -std=c++17 -E -x c++ {file}",
+  "hooks": "{astrules} --hook=lang.cpp"
+}

@@ -1,0 +1,6 @@
+@point statement
+@entry SyncStatement
+
+# Semantic predicate is answered by the lang.cpp hooks subprocess using
+# compiler-preprocessed context (macro expansion + resolved #include headers).
+SyncStatement <- "synchronized" _ "(" _ mtx:Name &{is_value($mtx)} _ ")" _ body:Block

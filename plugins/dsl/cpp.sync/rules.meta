@@ -1,0 +1,15 @@
+# Desugar synchronized(mtx) { ... } into a C++17 CTAD lock_guard scope.
+# Loaded automatically with dsl.cpp.sync; no --rules flag required.
+
+rule cpp_sync_expand {
+  phase: desugar
+  priority: 10
+  match: SyncStatement(mtx:Name body:Block)
+  where: resolves(mtx) == true && kind(mtx) == value
+  generate: <<<
+{
+    std::lock_guard astrules_lock_($mtx);
+    ${body:inner}
+}
+  >>>
+}

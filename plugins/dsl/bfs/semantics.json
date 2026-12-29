@@ -1,0 +1,9 @@
+{
+  "scopes": ["BFSStatement"],
+  "declares": [
+    {"node": "BFSStatement", "name": "$root", "kind": "value", "type": "struct Node *"}
+  ],
+  "references": [
+    {"node": "BFSStatement", "name": "$graph", "expect": "value"}
+  ]
+}

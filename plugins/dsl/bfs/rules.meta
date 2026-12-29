@@ -1,0 +1,38 @@
+# Desugaring for BFS(node in graph) { ... } into plain C.
+# Loaded automatically with dsl.bfs; no --rules flag required.
+
+rule bfs_expand {
+  phase: desugar
+  priority: 10
+  match: BFSStatement(root:Ident graph:Name body:Block)
+  where: kind(graph) == value && resolves(graph) == true && resolves(root) == false
+  generate: <<<
+{
+    struct Node *queue_[64];
+    int head_ = 0;
+    int tail_ = 0;
+    if ($graph != 0) {
+        $graph->visited = 1;
+        queue_[tail_] = $graph;
+        tail_ = tail_ + 1;
+    }
+    while (head_ < tail_) {
+        struct Node *parent_ = queue_[head_];
+        head_ = head_ + 1;
+        int i_ = 0;
+        while (i_ < parent_->n) {
+            struct Node *$root = parent_->neighbors[i_];
+            if ($root != 0) {
+                if ($root->visited == 0) {
+                    ${body:inner}
+                    $root->visited = 1;
+                    queue_[tail_] = $root;
+                    tail_ = tail_ + 1;
+                }
+            }
+            i_ = i_ + 1;
+        }
+    }
+}
+  >>>
+}

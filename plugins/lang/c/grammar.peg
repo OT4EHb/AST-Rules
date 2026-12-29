@@ -1,0 +1,48 @@
+# C subset grammar with explicit extension points.
+# DSL plugins insert their entry rule as the first alternative of these rules.
+# Statement rules do not consume trailing whitespace: separators are consumed by
+# the enclosing repetition, so CST spans end exactly at the last token.
+@point statement -> Statement
+@point expression -> Expr
+
+TranslationUnit <- _ (TopLevel _)*
+TopLevel        <- Include / StructDecl / FunctionDecl / VarDecl / Statement
+
+Include         <- "#" _ "include" _ ("<" < [^>]+ > ">" / < "\"" [^"]* "\"" >)
+StructDecl      <- "struct" _ name:Ident _ "{" _ (Member _)* "}" _ ";"
+Member          <- Type _ name:Ident _ ";"
+
+FunctionDecl    <- Type _ name:Ident _ "(" _ Params? _ ")" _ body:Block
+Params          <- Param ("," _ Param)*
+Param           <- Type _ name:Ident
+
+VarDecl         <- Type _ name:Ident _ ("[" _ NumLiteral _ "]")? _ ("=" _ val:Expr)? _ ";"
+
+Statement       <- VarDecl / IfStmt / WhileStmt / ReturnStmt / Block / ExprStmt
+Block           <- "{" _ (Statement _)* "}"
+IfStmt          <- "if" _ "(" _ cond:Expr _ ")" _ then:Statement
+WhileStmt       <- "while" _ "(" _ cond:Expr _ ")" _ then:Statement
+ReturnStmt      <- "return" _ Expr? _ ";"
+ExprStmt        <- Expr _ ";"
+
+Expr            <- AssignExpr
+AssignExpr      <- Equality (_ "=" _ AssignExpr)?
+Equality        <- Additive (_ ("==" / "!=" / "<=" / ">=" / "<" / ">") _ Additive)*
+Additive        <- Primary (_ ("+" / "-") _ Primary)*
+Primary         <- NullLiteral / StringLiteral / NumLiteral / Call / Postfix / "(" _ Expr _ ")"
+Postfix         <- ref:Name (_ (("->" / ".") _ field:Ident / "[" _ index:Expr _ "]"))*
+Call            <- callee:Callee _ "(" _ Args? _ ")"
+Args            <- Expr ("," _ Expr)*
+
+Type            <- ("struct" _)? base:TypeName _ ("*" / "&")*
+TypeName        <- < _IdentToken >
+Name            <- < _IdentToken >
+Callee          <- < _IdentToken >
+Ident           <- < _IdentToken >
+_IdentToken     <- [a-zA-Z_][a-zA-Z0-9_]*
+StringLiteral   <- < "\"" (!"\"" .)* "\"" >
+NumLiteral      <- < [0-9]+ >
+NullLiteral     <- < "NULL" ![a-zA-Z0-9_] >
+
+_               <- ([ \t\r\n] / Comment)*
+Comment         <- "/*" (!"*/" .)* "*/" / "//" [^\n]*

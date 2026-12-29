@@ -1,0 +1,7 @@
+{
+  "scopes": ["SyncStatement"],
+  "declares": [],
+  "references": [
+    {"node": "SyncStatement", "name": "$mtx", "expect": "value"}
+  ]
+}

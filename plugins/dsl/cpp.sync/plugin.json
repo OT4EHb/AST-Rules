@@ -1,0 +1,14 @@
+{
+  "api_version": 1,
+  "id": "dsl.cpp.sync",
+  "kind": "dsl",
+  "name": "synchronized scope guard",
+  "version": "0.1.0",
+  "grammar": "grammar.peg",
+  "semantics": "semantics.json",
+  "rules": "rules.meta",
+  "point": "statement",
+  "entry": "SyncStatement",
+  "requires": [],
+  "conflicts": []
+}

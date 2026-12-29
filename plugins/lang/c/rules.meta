@@ -1,0 +1,7 @@
+# Normalization rules for lang.c.
+
+rule null_to_zero {
+  phase: normalize
+  match: NullLiteral
+  replace: 0
+}

@@ -1,0 +1,12 @@
+{
+  "api_version": 1,
+  "id": "lang.c",
+  "kind": "lang",
+  "name": "C subset",
+  "version": "0.1.0",
+  "start": "TranslationUnit",
+  "extensions": [".c", ".h"],
+  "grammar": "grammar.peg",
+  "semantics": "semantics.json",
+  "rules": "rules.meta"
+}

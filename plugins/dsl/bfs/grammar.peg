@@ -1,0 +1,4 @@
+@point statement
+@entry BFSStatement
+
+BFSStatement <- "BFS" _ "(" _ root:Ident _ "in" _ graph:Name _ ")" _ body:Block

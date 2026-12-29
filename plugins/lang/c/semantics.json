@@ -1,0 +1,25 @@
+{
+  "scopes": ["TranslationUnit", "StructDecl", "FunctionDecl", "Block"],
+  "builtins": {
+    "int": "type",
+    "char": "type",
+    "void": "type",
+    "long": "type",
+    "short": "type",
+    "float": "type",
+    "double": "type",
+    "unsigned": "type",
+    "signed": "type"
+  },
+  "declares": [
+    {"node": "StructDecl",   "name": "$name", "kind": "type",     "in_scope": "outer"},
+    {"node": "VarDecl",      "name": "$name", "kind": "value",    "type": "$type"},
+    {"node": "Param",        "name": "$name", "kind": "value",    "type": "$type"},
+    {"node": "FunctionDecl", "name": "$name", "kind": "function", "in_scope": "outer"}
+  ],
+  "references": [
+    {"node": "TypeName", "name": "$self", "expect": "type"},
+    {"node": "Name",     "name": "$self", "expect": "value"},
+    {"node": "Callee",   "name": "$self", "expect": "function"}
+  ]
+}

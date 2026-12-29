@@ -1,0 +1,77 @@
+# C++17 subset grammar with explicit extension points.
+# DSL plugins insert their entry rule as the first alternative of these rules.
+# Statement rules do not consume trailing whitespace: separators are consumed by
+# the enclosing repetition, so CST spans end exactly at the last token.
+@point statement -> Statement
+@point expression -> Expr
+
+TranslationUnit <- _ (TopLevel _)*
+TopLevel        <- Preproc / NamespaceDecl / UsingDecl / TypeAlias / ClassDecl / TemplateDecl / FunctionDecl / VarDecl / Statement
+
+Preproc         <- "#" __ [a-zA-Z_]+ (!"\n" .)*
+NamespaceDecl   <- "namespace" _ name:Ident _ "{" _ (TopLevel _)* "}"
+UsingDecl       <- "using" _ "namespace" _ QualifiedIdent _ ";"
+TypeAlias       <- "using" _ name:Ident _ "=" _ Type _ ";"
+ClassDecl       <- ("class" / "struct") _ name:Ident _ "{" _ (ClassMember _)* "}" _ ";"
+ClassMember     <- Access _ ":" _ / Type _ name:Ident _ ("=" _ Expr)? _ ";"
+Access          <- ("public" / "private" / "protected") ![a-zA-Z0-9_]
+TemplateDecl    <- "template" _ "<" _ TemplateParams _ ">" _ (ClassDecl / FunctionDecl / TypeAlias / VarDecl)
+TemplateParams  <- TemplateParam ("," _ TemplateParam)*
+TemplateParam   <- ("typename" / "class") _ Ident / Type _ Ident?
+
+FunctionDecl    <- type:Type _ name:Ident _ "(" _ Params? _ ")" _ ("const" _)? body:Block
+Params          <- Param ("," _ Param)*
+Param           <- type:Type _ name:Ident _ ("=" _ Expr)?
+
+VarDecl         <- type:Type _ name:Ident _ Init? _ ";"
+Init            <- "=" _ val:Expr / "{" _ Args? _ "}" / "(" _ Args? _ ")"
+
+Statement       <- VarDecl / IfStmt / WhileStmt / ForStmt / ReturnStmt / BreakStmt / ContinueStmt / Block / ExprStmt
+Block           <- "{" _ (Statement _)* "}"
+IfStmt          <- "if" _ "(" _ cond:Expr _ ")" _ then:Statement (_ "else" _ else:Statement)?
+WhileStmt       <- "while" _ "(" _ cond:Expr _ ")" _ then:Statement
+ForStmt         <- "for" _ "(" _ (VarDecl / ExprStmt) _ Expr? _ ";" _ Expr? _ ")" _ then:Statement
+ReturnStmt      <- "return" _ Expr? _ ";"
+BreakStmt       <- "break" _ ";"
+ContinueStmt    <- "continue" _ ";"
+ExprStmt        <- Expr _ ";"
+
+Expr            <- AssignExpr
+AssignExpr      <- LogicalOr (_ ("=" / "+=" / "-=" / "*=" / "/=") _ AssignExpr)?
+LogicalOr       <- LogicalAnd (_ "||" _ LogicalAnd)*
+LogicalAnd      <- Equality (_ "&&" _ Equality)*
+Equality        <- Relational (_ ("==" / "!=") _ Relational)*
+Relational      <- Shift (_ ("<=" / ">=" / "<" / ">") _ Shift)*
+Shift           <- Additive (_ ("<<" / ">>") _ Additive)*
+Additive        <- Multiplicative (_ ("+" / "-") _ Multiplicative)*
+Multiplicative  <- Unary (_ ("*" / "/" / "%") _ Unary)*
+Unary           <- ("!" / "-" / "+" / "*" / "&" / "++" / "--") _ Unary / Postfix
+Postfix         <- Primary (_ (Member / Index / CallSuffix / ("++" / "--")))*
+Member          <- ("->" / ".") _ field:Ident
+Index           <- "[" _ Expr _ "]"
+CallSuffix      <- "(" _ Args? _ ")"
+Args            <- Expr ("," _ Expr)*
+Primary         <- StringLiteral / CharLiteral / NumLiteral / BoolLiteral / NullLiteral /
+                   "(" _ Expr _ ")" / BraceInit / Call / Name
+BraceInit       <- "{" _ Args? _ "}"
+Call            <- callee:Callee _ "(" _ Args? _ ")"
+Name            <- < QualifiedIdent >
+Callee          <- < QualifiedIdent >
+
+# Types must be known to the semantic hooks (or local declarations): builtins,
+# imported header types and earlier class/using declarations are all recognized.
+Type            <- ("const" _)? base:TypeName _ ("*" / "&" / "&&")* ("const" _)?
+TypeName        <- base:QualifiedIdent &{is_type($base)} (_ "<" _ TypeArgList _ ">")?
+TypeArgList     <- Type ("," _ Type)*
+
+QualifiedIdent  <- < Ident (_ "::" _ Ident)* >
+Ident           <- < [a-zA-Z_][a-zA-Z0-9_]* >
+StringLiteral   <- < "\"" (!"\"" .)* "\"" >
+CharLiteral     <- < "'" (!"'" .)* "'" >
+NumLiteral      <- < [0-9]+ ("." [0-9]+)? >
+BoolLiteral     <- < ("true" / "false") ![a-zA-Z0-9_] >
+NullLiteral     <- < "nullptr" ![a-zA-Z0-9_] >
+
+_               <- ([ \t\r\n] / Comment)*
+__              <- ([ \t\r] / Comment)*
+Comment         <- "/*" (!"*/" .)* "*/" / "//" [^\n]*

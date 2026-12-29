@@ -1,3 +1,0 @@
-@entry BFS
-@grammar
-BFS  <- "BFS" _ "(" _ Ident _ "in" _ Ident _ ")" _ Block

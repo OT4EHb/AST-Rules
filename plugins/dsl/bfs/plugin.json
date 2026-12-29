@@ -1,0 +1,14 @@
+{
+  "api_version": 1,
+  "id": "dsl.bfs",
+  "kind": "dsl",
+  "name": "BFS traversal statement",
+  "version": "0.1.0",
+  "grammar": "grammar.peg",
+  "semantics": "semantics.json",
+  "rules": "rules.meta",
+  "point": "statement",
+  "entry": "BFSStatement",
+  "requires": [],
+  "conflicts": []
+}
